@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Update this URL if Cloudflare assigns a different pages.dev URL or when you add a custom domain
-Sitemap: https://buyneworiginal.pages.dev/sitemap.xml
+Sitemap: https://buyneworiginal1.buyneworiginal.workers.dev/sitemap.xml

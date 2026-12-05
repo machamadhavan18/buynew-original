@@ -523,6 +523,24 @@ function handleSupabaseAuthHash() {
   return false;
 }
 
+async function verifySupabaseAdminAccess(accessToken, userId = "") {
+  if (!accessToken) return false;
+  try {
+    const filter = userId ? `&user_id=eq.${encodeURIComponent(userId)}` : "";
+    const res = await fetch(`${supaBaseUrl()}/rest/v1/admin_users?select=user_id${filter}`, {
+      headers: {
+        apikey: supaAnonKey(),
+        Authorization: `Bearer ${accessToken}`
+      }
+    });
+    if (!res.ok) return false;
+    const rows = await res.json();
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function initBackend() {
   if (isSupabaseConfigured()) {
     backendState.mode = "supabase";
@@ -533,9 +551,14 @@ async function initBackend() {
       sess = await refreshSupabaseSession(sess.refresh_token);
     }
     if (sess && !sess.expired) {
-      backendState.authenticated = true;
-      backendState.adminEmail = sess.email || "";
-      backendState.supaToken = sess.access_token;
+      const isAllowed = await verifySupabaseAdminAccess(sess.access_token, sess.user_id || "");
+      if (isAllowed) {
+        backendState.authenticated = true;
+        backendState.adminEmail = sess.email || "";
+        backendState.supaToken = sess.access_token;
+      } else {
+        localStorage.removeItem(SUPA_SESSION_KEY);
+      }
     }
     await fetchSupabaseCatalog();
     updateBackendUi();
@@ -2198,11 +2221,19 @@ document.getElementById("adminAuthForm").addEventListener("submit", async (e) =>
       });
       const data = await res.json();
       if (!res.ok || !data.access_token) throw new Error(data.error_description || data.msg || "Invalid login");
+
+      const isAllowed = await verifySupabaseAdminAccess(data.access_token, data.user?.id || "");
+      if (!isAllowed) {
+        localStorage.removeItem(SUPA_SESSION_KEY);
+        throw new Error("Signed in, but this account is not allow-listed in public.admin_users.");
+      }
+
       localStorage.setItem(
         SUPA_SESSION_KEY,
         JSON.stringify({
           access_token: data.access_token,
           refresh_token: data.refresh_token || "",
+          user_id: data.user?.id || "",
           email: data.user?.email || email,
           expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000
         })

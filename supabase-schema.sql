@@ -93,5 +93,11 @@ create policy "Admins can upsert settings"
   using (exists (select 1 from public.admin_users a where a.user_id = auth.uid()))
   with check (exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
 
+-- Explicit API grants (RLS above enforces read-only public access and allow-listed admin writes)
+grant usage on schema public to anon, authenticated;
+grant select on public.products, public.site_settings to anon, authenticated;
+grant insert, update, delete on public.products, public.site_settings to authenticated;
+grant select on public.admin_users to authenticated;
+
 -- After creating your user in Authentication -> Users, add their UUID here:
 -- insert into public.admin_users (user_id) values ('YOUR-USER-UUID');
