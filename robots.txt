@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Update this URL with your live domain before deploying
+Sitemap: https://your-domain.com/sitemap.xml
