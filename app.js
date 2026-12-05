@@ -508,8 +508,11 @@ async function initBackend() {
     }
   }
 
+  const isLocalHost =
+    window.location.protocol === "file:" ||
+    ["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname || "");
   backendState.mode = "local";
-  backendState.authenticated = true;
+  backendState.authenticated = isLocalHost || Boolean(APP_CONFIG.ALLOW_PUBLIC_LOCAL_DEMO);
   updateBackendUi();
   renderAll();
 }
@@ -702,10 +705,14 @@ function updateBackendUi() {
     banner.innerHTML = `<strong>Local Browser Preview:</strong> Products save to this browser only. Run <code>node server.js</code> or configure Supabase in <code>config.js</code> for a shared database + secure login.`;
   }
 
-  const needsAuth = backendState.mode !== "local" && !backendState.authenticated;
+  const publicLocalLocked = backendState.mode === "local" && !backendState.authenticated;
+  const needsAuth = !backendState.authenticated;
   authGate.classList.toggle("hidden", !needsAuth);
   body.classList.toggle("hidden", needsAuth);
   logoutBtn.classList.toggle("hidden", backendState.mode === "local" || !backendState.authenticated);
+
+  const authForm = document.getElementById("adminAuthForm");
+  if (authForm) authForm.classList.toggle("hidden", publicLocalLocked);
 
   if (needsAuth) {
     const eyebrow = document.getElementById("authEyebrow");
@@ -713,7 +720,11 @@ function updateBackendUi() {
     const desc = document.getElementById("authDescription");
     const submitBtn = document.getElementById("authSubmitBtn");
 
-    if (backendState.mode === "node" && !backendState.hasAdmin) {
+    if (publicLocalLocked) {
+      eyebrow.textContent = "ADMIN DISABLED ON PUBLIC SITE";
+      heading.textContent = "Connect Supabase before using public Admin";
+      desc.textContent = "For security, local demo admin controls are disabled on public domains. Add your Supabase URL & anon key in config.js and follow supabase-schema.sql to enable secure Admin login.";
+    } else if (backendState.mode === "node" && !backendState.hasAdmin) {
       eyebrow.textContent = "FIRST-TIME SETUP";
       heading.textContent = "Create your secure admin login";
       desc.textContent = "Create your admin email and password (min 8 chars) to protect store management.";
@@ -1179,6 +1190,10 @@ function updateSeoSchema() {
   const el = document.getElementById("seoSchema");
   if (!el) return;
   const siteUrl = APP_CONFIG.SITE_URL || window.location.origin || "";
+  const canonical = document.getElementById("canonicalLink");
+  if (canonical && siteUrl && /^https?:\/\//i.test(siteUrl)) {
+    canonical.href = siteUrl.replace(/\/+$/, "") + "/";
+  }
   const schema = {
     "@context": "https://schema.org",
     "@type": "ItemList",

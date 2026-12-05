@@ -10,7 +10,8 @@
 
 window.BUYNEW_CONFIG = {
   SITE_NAME: "Buynew Original Products",
-  SITE_URL: "", // Optional: e.g. "https://buyneworiginal.netlify.app"
+  SITE_URL: "", // e.g. "https://buyneworiginal.in"
   SUPABASE_URL: "", // e.g. "https://xyzcompany.supabase.co"
-  SUPABASE_ANON_KEY: "" // Your Supabase public anon key
+  SUPABASE_ANON_KEY: "", // Your Supabase public anon key
+  ALLOW_PUBLIC_LOCAL_DEMO: false // Keeps demo Admin disabled on public websites until Supabase is configured
 };
