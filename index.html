@@ -513,6 +513,7 @@
         <div class="admin-tabs" role="tablist">
           <button class="admin-tab active" type="button" data-tab="formTab">Add / Edit Product</button>
           <button class="admin-tab" type="button" data-tab="catalogTab">Manage Catalog</button>
+          <button class="admin-tab" type="button" data-tab="bulkImportTab">Bulk Import Products</button>
           <button class="admin-tab" type="button" data-tab="channelsTab">Social Channels &amp; Backup</button>
         </div>
 
@@ -633,6 +634,81 @@
             <button class="plain-button danger-link" type="button" id="resetDemoBtn">Restore starter demo catalog</button>
           </div>
           <div id="adminProductList" class="admin-product-list"></div>
+        </div>
+
+        <div class="admin-panel hidden" id="bulkImportTab">
+          <div class="bulk-box">
+            <div class="form-head">
+              <div>
+                <h3>Bulk Import Products (CSV &amp; JSON)</h3>
+                <p class="form-note">Import multiple products from Excel CSV or JSON into your live database using safe batch upsert—existing products will not be deleted.</p>
+              </div>
+            </div>
+
+            <div class="bulk-template-row">
+              <button class="button button-outline" type="button" id="downloadCsvTemplateBtn">Download CSV Template ↓</button>
+              <button class="button button-outline" type="button" id="downloadJsonTemplateBtn">Download JSON Template ↓</button>
+            </div>
+
+            <div class="bulk-upload-controls">
+              <label class="bulk-dropzone" for="bulkFileInput">
+                <strong>Choose CSV or JSON file</strong>
+                <small id="bulkFileName">Supports .csv (Excel UTF-8) and .json files</small>
+                <input type="file" id="bulkFileInput" accept=".csv,.json,text/csv,application/json" />
+              </label>
+
+              <label class="bulk-mode-label">Duplicate Product ID handling
+                <select id="bulkDuplicateMode">
+                  <option value="upsert">Update existing IDs (Safe Upsert)</option>
+                  <option value="skip">Skip IDs already in store</option>
+                </select>
+              </label>
+            </div>
+
+            <p class="form-note bulk-tip">
+              Tip: Separate multiple <strong>Features</strong>, <strong>Pros</strong>, or <strong>Cons</strong> inside CSV cells using <code>|</code> (pipe) or line breaks. Only fields supplied in your file are imported.
+            </p>
+          </div>
+
+          <div id="bulkPreviewSection" class="bulk-preview-section hidden">
+            <div class="bulk-stats-grid">
+              <div><b id="bulkStatTotal">0</b><small>Total Rows</small></div>
+              <div class="stat-valid"><b id="bulkStatValid">0</b><small>Valid to Import</small></div>
+              <div class="stat-invalid"><b id="bulkStatInvalid">0</b><small>Invalid Rows</small></div>
+              <div class="stat-dup"><b id="bulkStatDuplicates">0</b><small>Duplicate IDs</small></div>
+            </div>
+
+            <div class="bulk-actions-row">
+              <button class="button button-amber" type="button" id="bulkImportBtn">Import All Products</button>
+              <button class="button button-outline hidden" type="button" id="downloadFailedRowsBtn">Download Failed Rows CSV ↓</button>
+              <button class="plain-button" type="button" id="bulkClearBtn">Clear preview</button>
+            </div>
+
+            <div id="bulkProgressBox" class="bulk-progress-box hidden">
+              <div class="bulk-progress-track">
+                <div class="bulk-progress-fill" id="bulkProgressFill"></div>
+              </div>
+              <p id="bulkProgressText" class="form-note"></p>
+            </div>
+
+            <div id="bulkReportBox" class="bulk-report hidden"></div>
+
+            <div class="bulk-table-wrap">
+              <table class="bulk-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Amazon Link</th>
+                    <th>Validation Status</th>
+                  </tr>
+                </thead>
+                <tbody id="bulkPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div class="admin-panel hidden" id="channelsTab">

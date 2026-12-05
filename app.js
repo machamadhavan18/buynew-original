@@ -413,8 +413,8 @@ function mapSupabaseRowToProduct(row) {
     category: row.category || "Gadgets & Electronics",
     price: row.price ?? "",
     oldPrice: row.old_price ?? "",
-    rating: row.rating ?? 4.4,
-    reviewCount: row.review_count ?? 120,
+    rating: row.rating ?? "",
+    reviewCount: row.review_count ?? "",
     tag: row.tag || "Featured",
     isDeal: Boolean(row.is_deal),
     dealNote: row.deal_note || "",
@@ -445,8 +445,8 @@ function mapProductToSupabaseRow(p) {
     category: p.category,
     price: numOrNull(p.price),
     old_price: numOrNull(p.oldPrice),
-    rating: numOrNull(p.rating) ?? 4.4,
-    review_count: numOrNull(p.reviewCount) ?? 120,
+    rating: numOrNull(p.rating),
+    review_count: numOrNull(p.reviewCount),
     tag: p.tag || "Featured",
     is_deal: Boolean(p.isDeal),
     deal_note: p.dealNote || "",
@@ -983,8 +983,8 @@ function buildProductCardHtml(p, isDealCard = false) {
   const savings = getSavingsAmount(p.price, p.oldPrice);
   const isSaved = wishlist.includes(p.id);
   const isCompared = compareList.includes(p.id);
-  const ratingVal = Number(p.rating) || 4.4;
-  const revCount = Number(p.reviewCount) || 120;
+  const ratingVal = p.rating !== "" && p.rating != null && Number(p.rating) > 0 ? Number(p.rating) : null;
+  const revCount = p.reviewCount !== "" && p.reviewCount != null && Number(p.reviewCount) > 0 ? Number(p.reviewCount) : null;
 
   const badgeHtml = ["Amazon", "Flipkart", "Meesho"]
     .filter((name) => plats[name])
@@ -1030,10 +1030,14 @@ function buildProductCardHtml(p, isDealCard = false) {
       <div class="product-info">
         <div class="card-brand-row">
           <span class="product-category">${escapeHtml(p.brand || p.category)}</span>
-          <div>
-            <span class="rating-pill">${ratingVal.toFixed(1)} ★</span>
-            <span class="rating-count">(${revCount.toLocaleString("en-IN")})</span>
-          </div>
+          ${
+            ratingVal !== null
+              ? `<div>
+                  <span class="rating-pill">${ratingVal.toFixed(1)} ★</span>
+                  ${revCount !== null ? `<span class="rating-count">(${revCount.toLocaleString("en-IN")})</span>` : ""}
+                </div>`
+              : ""
+          }
         </div>
         <h3><a href="javascript:void(0)" data-view="${escapeHtml(p.id)}">${escapeHtml(p.name)}</a></h3>
         <p>${escapeHtml(p.description || "Curated find across shopping apps.")}</p>
@@ -1131,7 +1135,7 @@ function renderProducts() {
     const platMatch = activePlatform === "All" || plats[activePlatform];
     const priceNum = Number(p.price) || 0;
     const budgetMatch = activeBudget === "all" || (priceNum > 0 && priceNum <= Number(activeBudget));
-    const ratingMatch = (Number(p.rating) || 4.4) >= activeMinRating;
+    const ratingMatch = activeMinRating === 0 || (Number(p.rating) || 0) >= activeMinRating;
     const discountMatch = getDiscountPercent(p.price, p.oldPrice) >= activeMinDiscount;
     const dealMatch = !dealsOnly || Boolean(p.isDeal);
     const haystack = `${p.name} ${p.brand || ""} ${p.category} ${p.description} ${p.tag || ""}`.toLowerCase();
@@ -1299,28 +1303,33 @@ function updateSeoSchema() {
     "@type": "ItemList",
     name: "Buynew Original Products",
     url: siteUrl,
-    itemListElement: products.slice(0, 12).map((p, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      item: {
+    itemListElement: products.slice(0, 12).map((p, index) => {
+      const itemSchema = {
         "@type": "Product",
         name: p.name,
         brand: { "@type": "Brand", name: p.brand || "Buynew Pick" },
         description: p.description,
         category: p.category,
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: Number(p.rating) || 4.4,
-          reviewCount: Number(p.reviewCount) || 120
-        },
         offers: {
           "@type": "Offer",
           priceCurrency: "INR",
           price: Number(p.price) || 0,
           availability: "https://schema.org/InStock"
         }
+      };
+      if (p.rating !== "" && p.rating != null && Number(p.rating) > 0) {
+        itemSchema.aggregateRating = {
+          "@type": "AggregateRating",
+          ratingValue: Number(p.rating),
+          reviewCount: Number(p.reviewCount) > 0 ? Number(p.reviewCount) : 1
+        };
       }
-    }))
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        item: itemSchema
+      };
+    })
   };
   el.textContent = JSON.stringify(schema);
 }
@@ -1416,9 +1425,17 @@ function showProduct(id) {
         </div>
         <h2 id="modalProductTitle">${escapeHtml(p.name)}</h2>
         <div class="detail-rating-row">
-          <span class="rating-pill">${(Number(p.rating) || 4.4).toFixed(1)} ★</span>
-          <span class="rating-count">${(Number(p.reviewCount) || 120).toLocaleString("en-IN")} ratings</span>
-          <span class="assured-badge">✓ Buynew Verified Find</span>
+          ${
+            p.rating !== "" && p.rating != null && Number(p.rating) > 0
+              ? `<span class="rating-pill">${Number(p.rating).toFixed(1)} ★</span>`
+              : ""
+          }
+          ${
+            p.reviewCount !== "" && p.reviewCount != null && Number(p.reviewCount) > 0
+              ? `<span class="rating-count">${Number(p.reviewCount).toLocaleString("en-IN")} ratings</span>`
+              : ""
+          }
+          <span class="assured-badge">✓ Buynew Curated Find</span>
         </div>
 
         <div class="price-line">
@@ -1629,7 +1646,13 @@ function renderCompareModal() {
         </tr>
         <tr>
           <th>Rating</th>
-          ${items.map((p) => `<td><span class="rating-pill">${(Number(p.rating) || 4.4).toFixed(1)} ★</span> (${Number(p.reviewCount) || 120})</td>`).join("")}
+          ${items
+            .map((p) => {
+              const r = p.rating !== "" && p.rating != null && Number(p.rating) > 0 ? Number(p.rating) : null;
+              const rc = p.reviewCount !== "" && p.reviewCount != null && Number(p.reviewCount) > 0 ? Number(p.reviewCount) : null;
+              return `<td>${r !== null ? `<span class="rating-pill">${r.toFixed(1)} ★</span>${rc !== null ? ` (${rc.toLocaleString("en-IN")})` : ""}` : "Not rated yet"}</td>`;
+            })
+            .join("")}
         </tr>
         <tr>
           <th>Available Apps</th>
@@ -1749,12 +1772,13 @@ function renderAdmin() {
       .map((p) => {
         const plats = productPlatforms(p);
         const platText = ["Amazon", "Flipkart", "Meesho"].filter((n) => plats[n]).join(", ") || "None";
+        const rText = p.rating !== "" && p.rating != null && Number(p.rating) > 0 ? ` · ★${Number(p.rating)}` : "";
         return `
           <div class="admin-row">
             <div class="admin-thumb">${productVisual(p, "")}</div>
             <div class="admin-row-info">
               <b>${p.isDeal ? "🔥 " : ""}${escapeHtml(p.name)}</b>
-              <small>${escapeHtml(p.category)} · ${money(p.price)} · ★${Number(p.rating) || 4.4} · ${escapeHtml(platText)}</small>
+              <small>${escapeHtml(p.category)} · ${money(p.price)}${rText} · ${escapeHtml(platText)}</small>
             </div>
             <button type="button" data-edit="${escapeHtml(p.id)}">Edit</button>
             <button type="button" data-delete="${escapeHtml(p.id)}">Delete</button>
@@ -1794,8 +1818,8 @@ function editProduct(id) {
   document.getElementById("pTag").value = p.tag || "";
   document.getElementById("pPrice").value = p.price ?? "";
   document.getElementById("pOldPrice").value = p.oldPrice ?? "";
-  document.getElementById("pRating").value = p.rating ?? 4.4;
-  document.getElementById("pReviewCount").value = p.reviewCount ?? 120;
+  document.getElementById("pRating").value = p.rating ?? "";
+  document.getElementById("pReviewCount").value = p.reviewCount ?? "";
   document.getElementById("pPrimaryPlatform").value = p.primaryPlatform || "auto";
   document.getElementById("pIsDeal").checked = Boolean(p.isDeal);
   document.getElementById("pDealNote").value = p.dealNote || "";
@@ -2288,6 +2312,9 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
   const flipkartUrl = normalizeInputUrl(document.getElementById("pFlipkart").value);
   const meeshoUrl = normalizeInputUrl(document.getElementById("pMeesho").value);
 
+  const rawRating = document.getElementById("pRating").value.trim();
+  const rawReviews = document.getElementById("pReviewCount").value.trim();
+
   const item = {
     id: id || "p-" + Date.now(),
     name: document.getElementById("pName").value.trim(),
@@ -2295,8 +2322,8 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
     category: document.getElementById("pCategory").value,
     price: document.getElementById("pPrice").value,
     oldPrice: document.getElementById("pOldPrice").value,
-    rating: Number(document.getElementById("pRating").value) || 4.4,
-    reviewCount: Number(document.getElementById("pReviewCount").value) || 120,
+    rating: rawRating === "" ? "" : Number(rawRating),
+    reviewCount: rawReviews === "" ? "" : Number(rawReviews),
     tag: document.getElementById("pTag").value.trim() || "New Find",
     isDeal: document.getElementById("pIsDeal").checked,
     dealNote: document.getElementById("pDealNote").value.trim(),
@@ -2420,6 +2447,650 @@ document.getElementById("importData").addEventListener("change", async (e) => {
     toast("Invalid backup JSON file");
   }
   e.target.value = "";
+});
+
+// ---------------- Bulk Import Products (CSV & JSON) ----------------
+
+const BULK_CSV_HEADERS = [
+  "id",
+  "name",
+  "brand",
+  "category",
+  "price",
+  "old_price",
+  "rating",
+  "review_count",
+  "tag",
+  "is_deal",
+  "deal_note",
+  "description",
+  "features",
+  "pros",
+  "cons",
+  "image",
+  "amazon",
+  "amazon_price",
+  "flipkart",
+  "flipkart_price",
+  "meesho",
+  "meesho_price",
+  "video"
+];
+
+const BULK_HEADER_MAP = {
+  id: "id",
+  productid: "id",
+  sku: "id",
+  name: "name",
+  productname: "name",
+  title: "name",
+  brand: "brand",
+  category: "category",
+  price: "price",
+  oldprice: "old_price",
+  mrp: "old_price",
+  previousprice: "old_price",
+  rating: "rating",
+  starrating: "rating",
+  reviewcount: "review_count",
+  reviews: "review_count",
+  reviewscount: "review_count",
+  tag: "tag",
+  badge: "tag",
+  isdeal: "is_deal",
+  dealstatus: "is_deal",
+  deal: "is_deal",
+  dealnote: "deal_note",
+  description: "description",
+  summary: "description",
+  features: "features",
+  keyfeatures: "features",
+  pros: "pros",
+  advantages: "pros",
+  cons: "cons",
+  limitations: "cons",
+  image: "image",
+  imageurl: "image",
+  productimageurl: "image",
+  photo: "image",
+  amazon: "amazon",
+  amazonurl: "amazon",
+  amazonaffiliateurl: "amazon",
+  amazonlink: "amazon",
+  amazonprice: "amazon_price",
+  flipkart: "flipkart",
+  flipkarturl: "flipkart",
+  flipkartaffiliateurl: "flipkart",
+  flipkartlink: "flipkart",
+  flipkartprice: "flipkart_price",
+  meesho: "meesho",
+  meeshourl: "meesho",
+  meeshoaffiliateurl: "meesho",
+  meesholink: "meesho",
+  meeshoprice: "meesho_price",
+  video: "video",
+  videourl: "video",
+  productvideourl: "video",
+  primaryplatform: "primary_platform",
+  emoji: "emoji"
+};
+
+let bulkState = {
+  rawRecords: [],
+  evaluatedRows: [],
+  failedRows: [],
+  isImporting: false
+};
+
+function normalizeHeaderKey(header) {
+  const cleaned = String(header || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  return BULK_HEADER_MAP[cleaned] || cleaned;
+}
+
+function parseCsv(text) {
+  const clean = String(text || "").replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    const next = clean[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r" && next === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i++;
+    } else if (ch === "\n" || ch === "\r") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  const nonEmpty = rows.filter((r) => r.some((c) => String(c).trim() !== ""));
+  if (nonEmpty.length < 2) return [];
+
+  const headers = nonEmpty[0].map(normalizeHeaderKey);
+  return nonEmpty.slice(1).map((cols) => {
+    const obj = {};
+    headers.forEach((key, idx) => {
+      if (key) obj[key] = cols[idx] !== undefined ? String(cols[idx]).trim() : "";
+    });
+    return obj;
+  });
+}
+
+function csvEscape(val) {
+  const str = Array.isArray(val) ? val.join(" | ") : String(val ?? "");
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function downloadTextFile(filename, content, mimeType = "text/plain;charset=utf-8") {
+  const blob = new Blob([content], { type: mimeType });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function parseListField(val) {
+  if (Array.isArray(val)) return val.map((x) => String(x).trim()).filter(Boolean);
+  const str = String(val || "").trim();
+  if (!str) return [];
+  if (str.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x).trim()).filter(Boolean);
+    } catch {
+      // fall back to delimiter split
+    }
+  }
+  return str
+    .split(/\r?\n|\s*\|\s*|;+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function parseBoolField(val) {
+  if (typeof val === "boolean") return val;
+  const s = String(val ?? "").trim().toLowerCase();
+  return ["true", "1", "yes", "y", "deal"].includes(s);
+}
+
+function parseOptionalNumber(val, fieldLabel, errors, min = 0, max = Infinity) {
+  if (val === "" || val === null || val === undefined) return "";
+  const cleaned = String(val).replace(/[₹,\s]/g, "");
+  if (!cleaned) return "";
+  const num = Number(cleaned);
+  if (!Number.isFinite(num) || num < min || num > max) {
+    errors.push(`Invalid ${fieldLabel}`);
+    return "";
+  }
+  return num;
+}
+
+function canonicalizeRecord(raw) {
+  const out = {};
+  Object.keys(raw || {}).forEach((k) => {
+    const mapped = normalizeHeaderKey(k);
+    if (mapped) out[mapped] = raw[k];
+  });
+  return out;
+}
+
+function evaluateBulkRecords(rawRecords) {
+  const dupMode = document.getElementById("bulkDuplicateMode").value || "upsert";
+  const existingIds = new Set(products.map((p) => String(p.id)));
+  const seenFileIds = new Map();
+  const baseTs = Date.now();
+
+  return rawRecords.map((rawInput, index) => {
+    const raw = canonicalizeRecord(rawInput);
+    const rowNum = index + 1;
+    const errors = [];
+
+    const name = String(raw.name || "").trim();
+    if (!name) errors.push("Missing product name");
+
+    const explicitId = String(raw.id || "").trim();
+    const id = explicitId || `imp-${baseTs}-${rowNum}`;
+
+    let isFileDuplicate = false;
+    if (seenFileIds.has(id)) {
+      isFileDuplicate = true;
+      errors.push(`Duplicate Product ID in file (same as row ${seenFileIds.get(id)})`);
+    } else {
+      seenFileIds.set(id, rowNum);
+    }
+
+    const isExistingDuplicate = !isFileDuplicate && existingIds.has(id);
+
+    const price = parseOptionalNumber(raw.price, "price", errors, 0);
+    const oldPrice = parseOptionalNumber(raw.old_price, "old price", errors, 0);
+    const rating = parseOptionalNumber(raw.rating, "rating (0-5)", errors, 0, 5);
+    const reviewCountRaw = parseOptionalNumber(raw.review_count, "review count", errors, 0);
+    const reviewCount = reviewCountRaw === "" ? "" : Math.round(reviewCountRaw);
+    const amazonPrice = parseOptionalNumber(raw.amazon_price, "Amazon price", errors, 0);
+    const flipkartPrice = parseOptionalNumber(raw.flipkart_price, "Flipkart price", errors, 0);
+    const meeshoPrice = parseOptionalNumber(raw.meesho_price, "Meesho price", errors, 0);
+
+    const rawImage = String(raw.image || "").trim();
+    const image = rawImage ? safeImageSrc(rawImage) : "";
+    if (rawImage && !image) errors.push("Invalid image URL");
+
+    const rawAmazon = String(raw.amazon || "").trim();
+    const amazon = rawAmazon ? normalizeInputUrl(rawAmazon) : "";
+    if (rawAmazon && !amazon) errors.push("Invalid Amazon URL");
+
+    const rawFlipkart = String(raw.flipkart || "").trim();
+    const flipkart = rawFlipkart ? normalizeInputUrl(rawFlipkart) : "";
+    if (rawFlipkart && !flipkart) errors.push("Invalid Flipkart URL");
+
+    const rawMeesho = String(raw.meesho || "").trim();
+    const meesho = rawMeesho ? normalizeInputUrl(rawMeesho) : "";
+    if (rawMeesho && !meesho) errors.push("Invalid Meesho URL");
+
+    const rawVideo = String(raw.video || "").trim();
+    const video = rawVideo ? normalizeInputUrl(rawVideo) : "";
+    if (rawVideo && !video) errors.push("Invalid Video URL");
+
+    const category = String(raw.category || "").trim() || "Gadgets & Electronics";
+    const brand = String(raw.brand || "").trim();
+    const tag = String(raw.tag || "").trim() || "Featured";
+    const isDeal = parseBoolField(raw.is_deal);
+    const dealNote = String(raw.deal_note || "").trim();
+    const description = String(raw.description || "").trim();
+    const features = parseListField(raw.features);
+    const pros = parseListField(raw.pros);
+    const cons = parseListField(raw.cons);
+
+    let status = "valid";
+    let statusLabel = "Valid";
+    if (errors.length > 0) {
+      status = "invalid";
+      statusLabel = errors.join("; ");
+    } else if (isExistingDuplicate && dupMode === "skip") {
+      status = "skipped";
+      statusLabel = "Duplicate in store (Skipped)";
+    } else if (isExistingDuplicate) {
+      status = "duplicate";
+      statusLabel = "Duplicate ID (Will Update)";
+    }
+
+    const item = {
+      id,
+      name,
+      brand,
+      category,
+      price,
+      oldPrice,
+      rating,
+      reviewCount,
+      tag,
+      isDeal,
+      dealNote,
+      emoji: String(raw.emoji || "").trim() || "✦",
+      image,
+      description,
+      features,
+      pros,
+      cons,
+      platforms: {
+        amazon: Boolean(amazon || amazonPrice !== ""),
+        flipkart: Boolean(flipkart || flipkartPrice !== ""),
+        meesho: Boolean(meesho || meeshoPrice !== "")
+      },
+      primaryPlatform: String(raw.primary_platform || "").trim() || "auto",
+      amazon,
+      amazonPrice,
+      flipkart,
+      flipkartPrice,
+      meesho,
+      meeshoPrice,
+      video
+    };
+
+    return {
+      rowNum,
+      raw,
+      item,
+      status,
+      statusLabel,
+      isDuplicate: isFileDuplicate || isExistingDuplicate,
+      errors
+    };
+  });
+}
+
+function renderBulkPreview() {
+  const section = document.getElementById("bulkPreviewSection");
+  const rows = bulkState.evaluatedRows;
+  if (!rows.length) {
+    section.classList.add("hidden");
+    return;
+  }
+
+  section.classList.remove("hidden");
+  const validRows = rows.filter((r) => r.status === "valid" || r.status === "duplicate");
+  const invalidRows = rows.filter((r) => r.status === "invalid");
+  const dupRows = rows.filter((r) => r.isDuplicate);
+
+  bulkState.failedRows = invalidRows.map((r) => ({ ...r.raw, validation_error: r.statusLabel }));
+
+  document.getElementById("bulkStatTotal").textContent = rows.length;
+  document.getElementById("bulkStatValid").textContent = validRows.length;
+  document.getElementById("bulkStatInvalid").textContent = invalidRows.length;
+  document.getElementById("bulkStatDuplicates").textContent = dupRows.length;
+
+  const importBtn = document.getElementById("bulkImportBtn");
+  importBtn.disabled = validRows.length === 0 || bulkState.isImporting;
+  importBtn.textContent = `Import All Products (${validRows.length})`;
+
+  const failedBtn = document.getElementById("downloadFailedRowsBtn");
+  failedBtn.classList.toggle("hidden", bulkState.failedRows.length === 0);
+
+  document.getElementById("bulkPreviewBody").innerHTML = rows
+    .map((r) => {
+      const amzBadge = r.item.amazon
+        ? `<span class="status-pill valid">Ready ✓</span>`
+        : r.raw.amazon
+        ? `<span class="status-pill invalid">Invalid URL</span>`
+        : `<span class="status-pill missing">Not added</span>`;
+
+      const statusClass =
+        r.status === "valid" ? "valid" : r.status === "duplicate" || r.status === "skipped" ? "duplicate" : "invalid";
+
+      return `
+        <tr>
+          <td>${r.rowNum}</td>
+          <td><strong>${escapeHtml(r.item.name || "(Missing name)")}</strong><br><small style="color:var(--muted)">${escapeHtml(r.item.id)}</small></td>
+          <td>${escapeHtml(r.item.category)}</td>
+          <td>${r.item.price !== "" ? money(r.item.price) : "—"}</td>
+          <td>${amzBadge}</td>
+          <td><span class="status-pill ${statusClass}">${escapeHtml(r.statusLabel)}</span></td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+async function upsertProductBatch(batchItems) {
+  if (backendState.mode === "supabase") {
+    if (!backendState.authenticated || !backendState.supaToken) {
+      throw new Error("Admin session required before importing to Supabase.");
+    }
+    const res = await fetch(`${supaBaseUrl()}/rest/v1/products`, {
+      method: "POST",
+      headers: {
+        ...supaHeaders(backendState.supaToken),
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify(batchItems.map(mapProductToSupabaseRow))
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || err.hint || `Supabase batch error (${res.status})`);
+    }
+    return;
+  }
+
+  if (backendState.mode === "node") {
+    for (const item of batchItems) {
+      const res = await fetch("/api/products", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Server error (${res.status})`);
+      }
+    }
+    return;
+  }
+
+  saveLocalProducts();
+}
+
+async function runBulkImport() {
+  if (bulkState.isImporting) return;
+  const rowsToImport = bulkState.evaluatedRows.filter((r) => r.status === "valid" || r.status === "duplicate");
+  if (!rowsToImport.length) {
+    toast("No valid products to import.");
+    return;
+  }
+
+  bulkState.isImporting = true;
+  const importBtn = document.getElementById("bulkImportBtn");
+  const progressBox = document.getElementById("bulkProgressBox");
+  const progressFill = document.getElementById("bulkProgressFill");
+  const progressText = document.getElementById("bulkProgressText");
+  const reportBox = document.getElementById("bulkReportBox");
+
+  importBtn.disabled = true;
+  progressBox.classList.remove("hidden");
+  reportBox.classList.add("hidden");
+
+  const BATCH_SIZE = 20;
+  const totalBatches = Math.ceil(rowsToImport.length / BATCH_SIZE);
+  let importedNew = 0;
+  let updatedExisting = 0;
+  const runtimeFailed = [...bulkState.evaluatedRows.filter((r) => r.status === "invalid").map((r) => ({ ...r.raw, validation_error: r.statusLabel }))];
+  const skippedCount = bulkState.evaluatedRows.filter((r) => r.status === "skipped").length;
+  const existingMap = new Map(products.map((p) => [p.id, p]));
+
+  for (let b = 0; b < totalBatches; b++) {
+    const chunk = rowsToImport.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+    const pct = Math.round(((b + 1) / totalBatches) * 100);
+    progressText.textContent = `Importing batch ${b + 1} of ${totalBatches} (${Math.min((b + 1) * BATCH_SIZE, rowsToImport.length)} / ${rowsToImport.length} products)...`;
+
+    try {
+      await upsertProductBatch(chunk.map((r) => r.item));
+      chunk.forEach((r) => {
+        if (existingMap.has(r.item.id)) {
+          updatedExisting++;
+          products = products.map((p) => (p.id === r.item.id ? r.item : p));
+        } else {
+          importedNew++;
+          products.unshift(r.item);
+        }
+        existingMap.set(r.item.id, r.item);
+      });
+      if (backendState.mode === "local") saveLocalProducts();
+    } catch (err) {
+      chunk.forEach((r) => {
+        runtimeFailed.push({ ...r.raw, validation_error: err.message || "Batch upsert failed" });
+      });
+    }
+
+    progressFill.style.width = `${pct}%`;
+  }
+
+  if (backendState.mode === "supabase") await fetchSupabaseCatalog();
+  if (backendState.mode === "node") await fetchNodeCatalog();
+
+  bulkState.isImporting = false;
+  bulkState.failedRows = runtimeFailed;
+
+  const failedBtn = document.getElementById("downloadFailedRowsBtn");
+  failedBtn.classList.toggle("hidden", runtimeFailed.length === 0);
+
+  const succeededTotal = importedNew + updatedExisting;
+  const failedTotal = runtimeFailed.length;
+  reportBox.classList.toggle("has-errors", failedTotal > 0);
+  reportBox.classList.remove("hidden");
+  reportBox.innerHTML = `
+    <strong>Import Complete:</strong>
+    ${succeededTotal} imported successfully (${importedNew} new, ${updatedExisting} updated)
+    ${skippedCount ? ` · ${skippedCount} skipped` : ""}
+    ${failedTotal ? ` · <span style="color:var(--danger)">${failedTotal} failed (download failed rows CSV to fix)</span>` : " · 0 errors!"}
+  `;
+
+  importBtn.disabled = false;
+  renderAll();
+  renderAdmin();
+  toast(failedTotal ? `Imported ${succeededTotal} products (${failedTotal} failed)` : `Imported ${succeededTotal} products!`);
+}
+
+function downloadBulkCsvTemplate() {
+  const sampleRow = {
+    id: "example-product-1",
+    name: "Example Product Name (Replace me)",
+    brand: "Brand Name",
+    category: "Gadgets & Electronics",
+    price: "",
+    old_price: "",
+    rating: "",
+    review_count: "",
+    tag: "New Find",
+    is_deal: "false",
+    deal_note: "",
+    description: "Short honest summary of what this product does.",
+    features: "Feature 1 | Feature 2 | Feature 3",
+    pros: "Advantage 1 | Advantage 2",
+    cons: "Limitation 1 | Limitation 2",
+    image: "",
+    amazon: "",
+    amazon_price: "",
+    flipkart: "",
+    flipkart_price: "",
+    meesho: "",
+    meesho_price: "",
+    video: ""
+  };
+  const csv =
+    "\uFEFF" +
+    BULK_CSV_HEADERS.join(",") +
+    "\r\n" +
+    BULK_CSV_HEADERS.map((h) => csvEscape(sampleRow[h] ?? "")).join(",") +
+    "\r\n";
+  downloadTextFile("buynew-bulk-import-template.csv", csv, "text/csv;charset=utf-8");
+}
+
+function downloadBulkJsonTemplate() {
+  const template = [
+    {
+      id: "example-product-1",
+      name: "Example Product Name (Replace me)",
+      brand: "Brand Name",
+      category: "Gadgets & Electronics",
+      price: "",
+      old_price: "",
+      rating: "",
+      review_count: "",
+      tag: "New Find",
+      is_deal: false,
+      deal_note: "",
+      description: "Short honest summary of what this product does.",
+      features: ["Feature 1", "Feature 2", "Feature 3"],
+      pros: ["Advantage 1", "Advantage 2"],
+      cons: ["Limitation 1", "Limitation 2"],
+      image: "",
+      amazon: "",
+      amazon_price: "",
+      flipkart: "",
+      flipkart_price: "",
+      meesho: "",
+      meesho_price: "",
+      video: ""
+    }
+  ];
+  downloadTextFile("buynew-bulk-import-template.json", JSON.stringify(template, null, 2), "application/json;charset=utf-8");
+}
+
+function downloadFailedBulkRowsCsv() {
+  if (!bulkState.failedRows.length) return;
+  const headers = [...BULK_CSV_HEADERS, "validation_error"];
+  const lines = [
+    headers.join(","),
+    ...bulkState.failedRows.map((row) => headers.map((h) => csvEscape(row[h] ?? "")).join(","))
+  ];
+  downloadTextFile("buynew-failed-import-rows.csv", "\uFEFF" + lines.join("\r\n"), "text/csv;charset=utf-8");
+}
+
+document.getElementById("downloadCsvTemplateBtn").addEventListener("click", downloadBulkCsvTemplate);
+document.getElementById("downloadJsonTemplateBtn").addEventListener("click", downloadBulkJsonTemplate);
+document.getElementById("downloadFailedRowsBtn").addEventListener("click", downloadFailedBulkRowsCsv);
+document.getElementById("bulkImportBtn").addEventListener("click", runBulkImport);
+
+document.getElementById("bulkDuplicateMode").addEventListener("change", () => {
+  if (!bulkState.rawRecords.length) return;
+  bulkState.evaluatedRows = evaluateBulkRecords(bulkState.rawRecords);
+  renderBulkPreview();
+});
+
+document.getElementById("bulkClearBtn").addEventListener("click", () => {
+  bulkState = { rawRecords: [], evaluatedRows: [], failedRows: [], isImporting: false };
+  document.getElementById("bulkFileInput").value = "";
+  document.getElementById("bulkFileName").textContent = "Supports .csv (Excel UTF-8) and .json files";
+  document.getElementById("bulkProgressBox").classList.add("hidden");
+  document.getElementById("bulkReportBox").classList.add("hidden");
+  renderBulkPreview();
+});
+
+document.getElementById("bulkFileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById("bulkFileName").textContent = `Selected: ${file.name}`;
+  document.getElementById("bulkProgressBox").classList.add("hidden");
+  document.getElementById("bulkReportBox").classList.add("hidden");
+
+  try {
+    const text = await file.text();
+    let records = [];
+    if (file.name.toLowerCase().endsWith(".json") || text.trim().startsWith("[") || text.trim().startsWith("{")) {
+      const parsed = JSON.parse(text);
+      records = Array.isArray(parsed) ? parsed : Array.isArray(parsed.products) ? parsed.products : [];
+    } else {
+      records = parseCsv(text);
+    }
+
+    if (!records.length) {
+      toast("No product rows found in file.");
+      return;
+    }
+
+    bulkState.rawRecords = records;
+    bulkState.evaluatedRows = evaluateBulkRecords(records);
+    renderBulkPreview();
+  } catch {
+    toast("Could not parse file. Check CSV or JSON formatting.");
+  }
 });
 
 // Close Modals
