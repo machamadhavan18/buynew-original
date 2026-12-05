@@ -10,7 +10,7 @@
 
 window.BUYNEW_CONFIG = {
   SITE_NAME: "Buynew Original Products",
-  SITE_URL: "", // e.g. "https://buyneworiginal.in"
+  SITE_URL: "https://buyneworiginal.pages.dev", // Update if Cloudflare gives a different *.pages.dev or custom domain
   SUPABASE_URL: "", // e.g. "https://xyzcompany.supabase.co"
   SUPABASE_ANON_KEY: "", // Your Supabase public anon key
   ALLOW_PUBLIC_LOCAL_DEMO: false // Keeps demo Admin disabled on public websites until Supabase is configured
