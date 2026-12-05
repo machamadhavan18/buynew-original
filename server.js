@@ -30,6 +30,7 @@ const MIME_TYPES = {
 
 const PUBLIC_FILES = new Set([
   "/index.html",
+  "/login.html",
   "/privacy.html",
   "/contact.html",
   "/styles.css",

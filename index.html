@@ -379,6 +379,7 @@
       Affiliate Disclosure: Qualifying purchases made via Amazon, Flipkart, or Meesho links may earn a commission at no extra cost to you.
       · <a href="privacy.html" style="color: #febd69; text-decoration: underline;">Privacy Policy</a>
       · <a href="contact.html" style="color: #febd69; text-decoration: underline;">Contact</a>
+      · <a href="login.html" style="color: #febd69; text-decoration: underline;">Admin Login</a>
     </p>
     <span>© <span id="year"></span> Buynew Original Products</span>
   </footer>
@@ -487,7 +488,7 @@
           </p>
           <form id="adminAuthForm" class="auth-form">
             <label>Admin Email
-              <input id="authEmail" type="email" required autocomplete="username" placeholder="you@example.com" />
+              <input id="authEmail" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" />
             </label>
             <label>Password
               <input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="Minimum 8 characters" />
@@ -597,26 +598,26 @@
 
               <div class="full platform-inputs-box">
                 <strong>Direct Buy Now Links &amp; App Prices</strong>
-                <small>Paste your approved affiliate URLs from Amazon, Flipkart, or Meesho.</small>
+                <small>Paste your approved affiliate URLs (or mobile app share links) from Amazon, Flipkart, or Meesho.</small>
                 <div class="platform-input-row">
                   <label class="check-inline"><input type="checkbox" id="chkAmazon" checked /> Available on Amazon</label>
-                  <input id="pAmazon" type="url" placeholder="Amazon affiliate URL (https://amzn.to/...)" />
+                  <input id="pAmazon" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Amazon affiliate URL (https://amzn.to/...)" />
                   <input id="pAmazonPrice" type="number" min="0" step="1" placeholder="Amazon ₹" />
                 </div>
                 <div class="platform-input-row">
                   <label class="check-inline"><input type="checkbox" id="chkFlipkart" checked /> Available on Flipkart</label>
-                  <input id="pFlipkart" type="url" placeholder="Flipkart affiliate URL (https://fkrt.it/...)" />
+                  <input id="pFlipkart" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Flipkart affiliate URL (https://fkrt.it/...)" />
                   <input id="pFlipkartPrice" type="number" min="0" step="1" placeholder="Flipkart ₹" />
                 </div>
                 <div class="platform-input-row">
                   <label class="check-inline"><input type="checkbox" id="chkMeesho" /> Available on Meesho</label>
-                  <input id="pMeesho" type="url" placeholder="Meesho product URL (https://meesho.com/...)" />
+                  <input id="pMeesho" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Meesho product URL (https://meesho.com/...)" />
                   <input id="pMeeshoPrice" type="number" min="0" step="1" placeholder="Meesho ₹" />
                 </div>
               </div>
 
               <label class="full">Product Video URL (YouTube, YouTube Shorts, or MP4)
-                <input id="pVideo" type="url" placeholder="https://youtube.com/shorts/... or https://youtu.be/..." />
+                <input id="pVideo" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://youtube.com/shorts/... or https://youtu.be/..." />
               </label>
             </div>
 
@@ -640,13 +641,13 @@
             <p class="form-note">Connect your Instagram Reels, YouTube Shorts, and Telegram channel links.</p>
             <div class="form-grid">
               <label class="full">Instagram Page URL
-                <input id="cInstagram" type="url" placeholder="https://instagram.com/buyneworiginal" />
+                <input id="cInstagram" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://instagram.com/buyneworiginal" />
               </label>
               <label class="full">YouTube Shorts Channel URL
-                <input id="cYoutube" type="url" placeholder="https://youtube.com/@buyneworiginal" />
+                <input id="cYoutube" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://youtube.com/@buyneworiginal" />
               </label>
               <label class="full">Telegram Deals Channel URL
-                <input id="cTelegram" type="url" placeholder="https://t.me/buyneworiginal" />
+                <input id="cTelegram" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://t.me/buyneworiginal" />
               </label>
             </div>
             <div class="form-actions">

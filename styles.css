@@ -2389,6 +2389,26 @@ footer > span {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .modal-backdrop {
+    padding: 8px;
+    align-items: flex-start;
+  }
+
+  .modal {
+    max-height: 92dvh;
+    padding: 18px 14px;
+    margin-top: 8px;
+  }
+
+  .auth-form input,
+  .pincode-form input,
+  .mega-search input,
+  .form-grid input,
+  .form-grid select,
+  .form-grid textarea {
+    font-size: 16px;
+  }
+
   .admin-stats {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2436,5 +2456,22 @@ footer > span {
   .mobile-bottom-nav small {
     font-size: 10px;
     font-weight: 700;
+  }
+}
+
+@media (max-width: 480px) {
+  #compareNavBtn {
+    display: none;
+  }
+
+  .brand-title {
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .header-tool-btn,
+  .admin-link {
+    padding: 6px 8px;
+    font-size: 11px;
   }
 }

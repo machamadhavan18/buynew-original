@@ -461,22 +461,78 @@ function mapProductToSupabaseRow(p) {
 function loadSupabaseSession() {
   try {
     const raw = JSON.parse(localStorage.getItem(SUPA_SESSION_KEY) || "null");
-    if (!raw || !raw.access_token || Date.now() > (raw.expires_at || 0)) {
-      localStorage.removeItem(SUPA_SESSION_KEY);
-      return null;
-    }
+    if (!raw || !raw.access_token) return null;
+    if (Date.now() > (raw.expires_at || 0)) return raw.refresh_token ? { ...raw, expired: true } : null;
     return raw;
   } catch {
     return null;
   }
 }
 
+async function refreshSupabaseSession(refreshToken) {
+  try {
+    const res = await fetch(`${supaBaseUrl()}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: supaAnonKey(), "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.access_token) {
+      localStorage.removeItem(SUPA_SESSION_KEY);
+      return null;
+    }
+    const next = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || refreshToken,
+      email: data.user?.email || "",
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000
+    };
+    localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+function handleSupabaseAuthHash() {
+  const hash = window.location.hash || "";
+  if (!hash || hash.length < 2) return false;
+  const params = new URLSearchParams(hash.slice(1));
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  const errDesc = params.get("error_description");
+  if (errDesc) {
+    toast(errDesc);
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    return true;
+  }
+  if (accessToken) {
+    const expiresIn = Number(params.get("expires_in")) || 3600;
+    localStorage.setItem(
+      SUPA_SESSION_KEY,
+      JSON.stringify({
+        access_token: accessToken,
+        refresh_token: refreshToken || "",
+        email: "Admin",
+        expires_at: Date.now() + expiresIn * 1000
+      })
+    );
+    history.replaceState(null, "", window.location.pathname + "?login=1");
+    return true;
+  }
+  return false;
+}
+
 async function initBackend() {
   if (isSupabaseConfigured()) {
     backendState.mode = "supabase";
     backendState.hasAdmin = true;
-    const sess = loadSupabaseSession();
-    if (sess) {
+    handleSupabaseAuthHash();
+    let sess = loadSupabaseSession();
+    if (sess && sess.expired && sess.refresh_token) {
+      sess = await refreshSupabaseSession(sess.refresh_token);
+    }
+    if (sess && !sess.expired) {
       backendState.authenticated = true;
       backendState.adminEmail = sess.email || "";
       backendState.supaToken = sess.access_token;
@@ -753,6 +809,17 @@ function safeUrl(url) {
   } catch {
     return "";
   }
+}
+
+function normalizeInputUrl(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  const match = val.match(/https?:\/\/[^\s"'<>]+/i);
+  if (match) return safeUrl(match[0]);
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(val)) {
+    return safeUrl("https://" + val);
+  }
+  return "";
 }
 
 function safeImageSrc(src) {
@@ -2135,6 +2202,7 @@ document.getElementById("adminAuthForm").addEventListener("submit", async (e) =>
         SUPA_SESSION_KEY,
         JSON.stringify({
           access_token: data.access_token,
+          refresh_token: data.refresh_token || "",
           email: data.user?.email || email,
           expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000
         })
@@ -2175,9 +2243,9 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
     image = await fileToDataUrl(file);
   }
 
-  const amazonUrl = document.getElementById("pAmazon").value.trim();
-  const flipkartUrl = document.getElementById("pFlipkart").value.trim();
-  const meeshoUrl = document.getElementById("pMeesho").value.trim();
+  const amazonUrl = normalizeInputUrl(document.getElementById("pAmazon").value);
+  const flipkartUrl = normalizeInputUrl(document.getElementById("pFlipkart").value);
+  const meeshoUrl = normalizeInputUrl(document.getElementById("pMeesho").value);
 
   const item = {
     id: id || "p-" + Date.now(),
@@ -2209,7 +2277,7 @@ document.getElementById("productForm").addEventListener("submit", async (e) => {
     meesho: meeshoUrl,
     meeshoPrice: document.getElementById("pMeeshoPrice").value,
     image,
-    video: document.getElementById("pVideo").value.trim()
+    video: normalizeInputUrl(document.getElementById("pVideo").value)
   };
 
   if (existing) products = products.map((x) => (x.id === id ? item : x));
@@ -2231,9 +2299,9 @@ document.getElementById("cancelEdit").addEventListener("click", resetForm);
 document.getElementById("channelsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   channels = {
-    instagram: document.getElementById("cInstagram").value.trim(),
-    youtube: document.getElementById("cYoutube").value.trim(),
-    telegram: document.getElementById("cTelegram").value.trim()
+    instagram: normalizeInputUrl(document.getElementById("cInstagram").value),
+    youtube: normalizeInputUrl(document.getElementById("cYoutube").value),
+    telegram: normalizeInputUrl(document.getElementById("cTelegram").value)
   };
   try {
     await persistChannels(channels);
@@ -2324,10 +2392,25 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.add("hidden"));
 });
 
-function checkDeepLinkedProduct() {
-  const pid = new URLSearchParams(window.location.search).get("product");
-  if (pid && products.some((p) => p.id === pid)) showProduct(pid);
+function handleDeepLinks() {
+  const params = new URLSearchParams(window.location.search);
+  const pid = params.get("product");
+  if (pid && products.some((p) => p.id === pid)) {
+    showProduct(pid);
+    return;
+  }
+  const hash = (window.location.hash || "").toLowerCase();
+  if (
+    params.get("login") === "1" ||
+    params.get("admin") === "1" ||
+    hash === "#login" ||
+    hash === "#admin"
+  ) {
+    openAdmin("formTab");
+  }
 }
+
+window.addEventListener("hashchange", handleDeepLinks);
 
 function renderAll() {
   renderDeals();
@@ -2342,4 +2425,4 @@ function renderAll() {
 document.getElementById("year").textContent = new Date().getFullYear();
 renderAll();
 startCarouselAuto();
-initBackend().then(checkDeepLinkedProduct);
+initBackend().then(handleDeepLinks);
