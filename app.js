@@ -394,6 +394,17 @@ function supaAnonKey() {
   return APP_CONFIG.SUPABASE_ANON_KEY || APP_CONFIG.anonKey || "";
 }
 
+function supaHeaders(authToken = "") {
+  const key = supaAnonKey();
+  const headers = { apikey: key };
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  } else if (key.split(".").length === 3) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 function mapSupabaseRowToProduct(row) {
   return {
     id: row.id,
@@ -606,8 +617,7 @@ async function fetchNodeCatalog() {
 
 async function fetchSupabaseCatalog() {
   const base = supaBaseUrl();
-  const key = supaAnonKey();
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const headers = supaHeaders(backendState.supaToken);
   try {
     const [prodRes, setRes] = await Promise.all([
       fetch(`${base}/rest/v1/products?select=*&order=created_at.desc`, { headers }),

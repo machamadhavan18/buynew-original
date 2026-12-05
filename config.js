@@ -11,7 +11,7 @@
 window.BUYNEW_CONFIG = {
   SITE_NAME: "Buynew Original Products",
   SITE_URL: "https://buyneworiginal1.buyneworiginal.workers.dev",
-  SUPABASE_URL: "", // e.g. "https://xyzcompany.supabase.co"
-  SUPABASE_ANON_KEY: "", // Your Supabase public anon key
-  ALLOW_PUBLIC_LOCAL_DEMO: false // Keeps demo Admin disabled on public websites until Supabase is configured
+  SUPABASE_URL: "https://dzhhiygmhpfejcpkmcrw.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_0kDfkECBUiuwVu-QiMLQnA_IItK5Hh1",
+  ALLOW_PUBLIC_LOCAL_DEMO: false // Keeps demo Admin disabled on public websites without auth
 };
